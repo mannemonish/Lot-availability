@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>Sightline — Lot Map</title>
+  <style>
+    :root{
+      --bg:#08111f;--card:rgba(15,23,42,.86);--card2:#111c31;--border:#23314d;
+      --text:#f8fafc;--muted:#94a3b8;--green:#22c55e;--red:#ef4444;
+      --yellow:#eab308;--blue:#38bdf8;--deepblue:#2563eb;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;background:linear-gradient(180deg,#07101d,#0b1324 45%,#111827);color:var(--text);padding:16px 14px 100px}
+    .wrap{max-width:800px;margin:0 auto}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:40px;height:40px;border-radius:14px;background:linear-gradient(135deg,#06b6d4,#2563eb);display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800;color:white}
+    h1{margin:0;font-size:22px}
+    .subtitle{color:var(--muted);font-size:12px;margin-top:2px}
+    .lot-select{padding:8px 12px;border-radius:12px;background:var(--card2);border:1px solid var(--border);color:white;font-size:14px}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:16px;margin-bottom:14px;box-shadow:0 12px 36px rgba(0,0,0,.22)}
+    .section{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:12px;font-weight:700}
+
+    .your-spot-banner{background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(6,182,212,.08));border:1px solid rgba(34,197,94,.3);border-radius:16px;padding:14px;margin-bottom:14px;display:none;text-align:center}
+    .your-spot-banner .label{font-size:12px;color:var(--green);text-transform:uppercase;letter-spacing:.1em;font-weight:700}
+    .your-spot-banner .spot-name{font-size:28px;font-weight:900;color:white;margin:4px 0}
+    .your-spot-banner .spot-detail{font-size:13px;color:var(--muted)}
+
+    .map-container{width:100%;border-radius:18px;overflow:hidden;border:1px solid var(--border)}
+    .map-canvas{width:100%;display:block}
+    .legend{display:flex;gap:14px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+    .legend-item{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--muted)}
+    .legend-dot{width:12px;height:12px;border-radius:3px;border:1px solid rgba(255,255,255,.15)}
+    .dot-open{background:#22c55e}.dot-taken{background:#ef4444}.dot-pending{background:#eab308}.dot-yours{background:#38bdf8;border-color:#38bdf8}
+    .stats{display:flex;gap:12px;margin-top:14px}
+    .stat{flex:1;background:var(--card2);border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+    .stat-num{font-size:22px;font-weight:800}
+    .stat-lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .s-open{color:var(--green)}.s-taken{color:var(--red)}.s-total{color:var(--blue)}
+    .empty-state{text-align:center;padding:40px 20px;color:var(--muted);font-size:14px;line-height:1.6}
+    .refresh-btn{padding:10px 20px;border:1px solid var(--border);border-radius:12px;background:transparent;color:var(--blue);font-size:13px;font-weight:700;cursor:pointer;margin-top:10px}
+    .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,17,31,.95);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 0 env(safe-area-inset-bottom,10px);backdrop-filter:blur(12px);z-index:100}
+    .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10px;font-weight:600;text-decoration:none;padding:4px 12px}
+    .nav-item.active{color:var(--blue)}
+    .nav-icon{font-size:20px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Lot Map</h1>
+          <div class="subtitle">AI-generated satellite view</div>
+        </div>
+      </div>
+      <select id="lotSelect" class="lot-select" onchange="loadMap()">
+        <option value="">Select lot...</option>
+      </select>
+    </div>
+
+    <div id="yourSpotBanner" class="your-spot-banner">
+      <div class="label">Your spot</div>
+      <div id="yourSpotName" class="spot-name"></div>
+      <div id="yourSpotDetail" class="spot-detail"></div>
+    </div>
+
+    <div class="card">
+      <div class="section">Parking layout</div>
+      <div id="mapArea"><div class="empty-state">Select a lot to view its map.</div></div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot dot-open"></div>Open</div>
+        <div class="legend-item"><div class="legend-dot dot-taken"></div>Taken</div>
+        <div class="legend-item"><div class="legend-dot dot-pending"></div>Checking</div>
+        <div class="legend-item"><div class="legend-dot dot-yours"></div>Your Spot</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="section">Live availability</div>
+      <div class="stats">
+        <div class="stat"><div id="openStat" class="stat-num s-open">--</div><div class="stat-lbl">Open</div></div>
+        <div class="stat"><div id="takenStat" class="stat-num s-taken">--</div><div class="stat-lbl">Taken</div></div>
+        <div class="stat"><div id="totalStat" class="stat-num s-total">--</div><div class="stat-lbl">Total</div></div>
+      </div>
+    </div>
+
+    <div style="text-align:center">
+      <button class="refresh-btn" onclick="loadMap()">Refresh</button>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="/app" class="nav-item"><span class="nav-icon">P</span>Park</a>
+    <a href="/map" class="nav-item active"><span class="nav-icon">M</span>Map</a>
+    <a href="/profile" class="nav-item"><span class="nav-icon">U</span>Profile</a>
+  </div>
+
+  <script>
+    let currentMap = null;
+    let highlightSpot = null; // spot_number to highlight
+    let userReservation = null;
+
+    // Parse URL params
+    const params = new URLSearchParams(location.search);
+    const paramLotId = params.get('lot_id');
+    const paramSpot = params.get('spot');
+
+    async function loadLots() {
+      try {
+        const res = await fetch('/api/lots');
+        const json = await res.json();
+        if (!json.ok || !json.lots) return;
+        const sel = document.getElementById('lotSelect');
+        json.lots.forEach(lot => {
+          const opt = document.createElement('option');
+          opt.value = lot.id;
+          opt.textContent = lot.name;
+          sel.appendChild(opt);
+        });
+        // Use URL param lot or first lot
+        const targetLot = paramLotId || (json.lots.length > 0 ? json.lots[0].id : null);
+        if (targetLot) {
+          sel.value = targetLot;
+          loadMap();
+        }
+      } catch(e) {}
+    }
+
+    async function loadReservation() {
+      try {
+        const res = await fetch('/api/reservation');
+        const json = await res.json();
+        if (json.ok && json.reservation) {
+          userReservation = json.reservation;
+          // If no URL param spot, use reservation spot
+          if (!paramSpot) {
+            highlightSpot = json.reservation.spot_number;
+          }
+        }
+      } catch(e) {}
+    }
+
+    async function loadMap() {
+      const lotId = document.getElementById('lotSelect').value;
+      if (!lotId) return;
+      const area = document.getElementById('mapArea');
+      area.innerHTML = '<div class="empty-state">Loading...</div>';
+
+      try {
+        const res = await fetch(`/api/lots/${lotId}/map`);
+        const json = await res.json();
+        if (json.ok && json.map) {
+          currentMap = json.map;
+          renderMap(json.map);
+          updateStats(json.map);
+          updateBanner();
+        } else {
+          area.innerHTML = `<div class="empty-state">${json.message || 'No map yet.'}<br><br>Start the camera, calibrate, and let it run.</div>`;
+        }
+      } catch(e) {
+        area.innerHTML = '<div class="empty-state">Could not load map.</div>';
+      }
+    }
+
+    function updateBanner() {
+      const banner = document.getElementById('yourSpotBanner');
+      const spotNum = highlightSpot || (userReservation ? userReservation.spot_number : null);
+      if (spotNum) {
+        document.getElementById('yourSpotName').textContent = `Spot ${spotNum}`;
+        const lotName = userReservation ? userReservation.lot_name : '';
+        document.getElementById('yourSpotDetail').textContent = lotName ? `${lotName} — Follow the blue path` : 'Follow the blue path on the map';
+        banner.style.display = 'block';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+
+    function renderMap(map) {
+      const area = document.getElementById('mapArea');
+      const W = map.bounds.width;
+      const H = map.bounds.height;
+      const spotNum = highlightSpot || (userReservation ? userReservation.spot_number : null);
+
+      const container = document.createElement('div');
+      container.className = 'map-container';
+
+      const canvas = document.createElement('canvas');
+      canvas.className = 'map-canvas';
+      const dpr = 2;
+      canvas.width = W * dpr;
+      canvas.height = H * dpr;
+      canvas.style.width = '100%';
+      canvas.style.aspectRatio = `${W} / ${H}`;
+
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      // --- Asphalt background ---
+      ctx.fillStyle = '#2a2f35';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      for (let i = 0; i < 150; i++) {
+        ctx.fillRect(Math.random()*W, Math.random()*H, Math.random()*3+1, Math.random()*3+1);
+      }
+
+      // --- Aisles ---
+      map.aisles.forEach(aisle => {
+        ctx.fillStyle = '#353b42';
+        ctx.fillRect(0, aisle.y - aisle.height/2, W, aisle.height);
+        ctx.fillStyle = 'rgba(255,255,255,0.06)';
+        for (let ax = 60; ax < W-40; ax += 80) {
+          ctx.beginPath();
+          ctx.moveTo(ax-8, aisle.y+5);
+          ctx.lineTo(ax+8, aisle.y);
+          ctx.lineTo(ax-8, aisle.y-5);
+          ctx.closePath();
+          ctx.fill();
+        }
+      });
+
+      // --- Find target spot for path drawing ---
+      let targetSpot = null;
+      if (spotNum) {
+        map.rows.forEach(row => {
+          row.spots.forEach(spot => {
+            if (spot.spot_number === spotNum) targetSpot = spot;
+          });
+        });
+      }
+
+      // --- Draw navigation path from entrance to target spot ---
+      if (targetSpot && map.entrance) {
+        const sw = map.spot_size.w;
+        const sh = map.spot_size.h;
+        const ex = map.entrance.x;
+        const ey = H - 5;
+        const tx = targetSpot.x + sw / 2;
+        const ty = targetSpot.y + sh / 2;
+
+        // Find the aisle closest to the target row
+        let aisleY = ey - 30;
+        map.aisles.forEach(a => {
+          if (Math.abs(a.y - ty) < Math.abs(aisleY - ty)) aisleY = a.y;
+        });
+
+        // Path: entrance → straight up to aisle → across aisle → down to spot
+        ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([8, 6]);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex, aisleY);     // drive up to aisle
+        ctx.lineTo(tx, aisleY);     // drive across aisle
+        ctx.lineTo(tx, ty);         // turn into spot
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Animated glow on path
+        ctx.strokeStyle = 'rgba(56,189,248,0.15)';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(ex, aisleY);
+        ctx.lineTo(tx, aisleY);
+        ctx.lineTo(tx, ty);
+        ctx.stroke();
+      }
+
+      // --- Draw spots ---
+      const sw = map.spot_size.w;
+      const sh = map.spot_size.h;
+
+      map.rows.forEach(row => {
+        row.spots.forEach(spot => {
+          const x = spot.x;
+          const y = spot.y;
+          const isTarget = spotNum && spot.spot_number === spotNum;
+
+          // White parking lines
+          ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(x, y, sw, sh);
+
+          // Spot fill
+          let fill, labelColor;
+          if (isTarget) {
+            fill = 'rgba(56,189,248,0.4)';
+            labelColor = '#7dd3fc';
+          } else if (spot.is_reserved) {
+            fill = 'rgba(168,85,247,0.3)';
+            labelColor = '#c084fc';
+          } else if (spot.status === 'open') {
+            fill = 'rgba(34,197,94,0.25)';
+            labelColor = '#86efac';
+          } else if (spot.status === 'taken') {
+            fill = 'rgba(239,68,68,0.25)';
+            labelColor = '#fca5a5';
+          } else {
+            fill = 'rgba(234,179,8,0.25)';
+            labelColor = '#fde68a';
+          }
+
+          ctx.fillStyle = fill;
+          ctx.fillRect(x+1.5, y+1.5, sw-3, sh-3);
+
+          // Target spot: bright border + "YOU" label
+          if (isTarget) {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(x-1, y-1, sw+2, sh+2);
+
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 8px -apple-system, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('YOU', x + sw/2, y + 12);
+          }
+
+          // Car shape for taken spots
+          if (spot.status === 'taken' && !isTarget) {
+            ctx.fillStyle = 'rgba(255,255,255,0.1)';
+            roundRect(ctx, x+(sw-sw*0.5)/2, y+(sh-sh*0.65)/2, sw*0.5, sh*0.65, 3);
+            ctx.fill();
+          }
+
+          // Spot number
+          ctx.fillStyle = labelColor;
+          ctx.font = 'bold 9px -apple-system, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(spot.spot_number, x+sw/2, y+sh/2 + (isTarget ? 5 : 0));
+        });
+
+        // Row label
+        ctx.fillStyle = 'rgba(255,255,255,0.18)';
+        ctx.font = 'bold 11px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`Row ${row.row_label}`, 20, row.spots[0].y + sh/2);
+      });
+
+      // --- Entrance ---
+      if (map.entrance) {
+        const ex = map.entrance.x;
+        const ey = H - 5;
+        const ew = map.entrance.width || 80;
+        ctx.fillStyle = '#353b42';
+        ctx.fillRect(ex-ew/2, ey-25, ew, 30);
+        ctx.fillStyle = 'rgba(56,189,248,0.25)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        roundRect(ctx, ex-35, ey-20, 70, 18, 4);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 9px -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('ENTRANCE', ex, ey-11);
+        ctx.beginPath();
+        ctx.moveTo(ex-6, ey-25);
+        ctx.lineTo(ex, ey-33);
+        ctx.lineTo(ex+6, ey-25);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Lot boundary
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6,4]);
+      ctx.strokeRect(2,2,W-4,H-4);
+      ctx.setLineDash([]);
+
+      area.innerHTML = '';
+      container.appendChild(canvas);
+      area.appendChild(container);
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+      ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+      ctx.lineTo(x+r,y+h);ctx.quadraticCurveTo(x,y+h,x,y+h-r);
+      ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+    }
+
+    function updateStats(map) {
+      let open=0,taken=0,total=0;
+      map.rows.forEach(r=>r.spots.forEach(s=>{total++;if(s.status==='open')open++;else if(s.status==='taken')taken++}));
+      document.getElementById('openStat').textContent=open;
+      document.getElementById('takenStat').textContent=taken;
+      document.getElementById('totalStat').textContent=total;
+    }
+
+    // --- Init ---
+    if (paramSpot) highlightSpot = paramSpot;
+
+    async function init() {
+      await loadReservation();
+      await loadLots();
+    }
+
+    let refreshTimer = setInterval(() => {
+      if (!document.hidden && document.getElementById('lotSelect').value) loadMap();
+    }, 5000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) clearInterval(refreshTimer);
+      else refreshTimer = setInterval(() => {
+        if (document.getElementById('lotSelect').value) loadMap();
+      }, 5000);
+    });
+
+    init();
+  </script>
+</body>
+</html>

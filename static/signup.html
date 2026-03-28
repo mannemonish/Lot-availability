@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Sign Up • Sightline</title>
+  <style>
+    :root{
+      --bg:#08111f;
+      --card:rgba(15,23,42,.86);
+      --card2:#111c31;
+      --border:#23314d;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --blue:#2563eb;
+      --cyan:#0891b2;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
+      background:linear-gradient(180deg,#07101d,#0b1324 45%,#111827);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px 16px;
+    }
+    .phone{
+      width:100%;
+      max-width:420px;
+      background:rgba(8,15,28,.8);
+      border:1px solid rgba(255,255,255,.06);
+      border-radius:32px;
+      padding:16px;
+      box-shadow:0 20px 60px rgba(0,0,0,.4);
+      backdrop-filter:blur(18px);
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:24px;
+      padding:22px;
+      box-shadow:0 12px 36px rgba(0,0,0,.22);
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+      margin-bottom:18px;
+    }
+    .logo{
+      width:48px;
+      height:48px;
+      border-radius:16px;
+      background:linear-gradient(135deg,#06b6d4,#2563eb);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:22px;
+      font-weight:800;
+      color:white;
+      box-shadow:0 10px 26px rgba(37,99,235,.28);
+    }
+    h1{
+      margin:0;
+      font-size:24px;
+      line-height:1.05;
+    }
+    .subtitle{
+      margin:4px 0 0;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .section{
+      color:var(--muted);
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      margin:18px 0 10px;
+      font-weight:700;
+    }
+    .field{
+      margin-bottom:12px;
+    }
+    .label{
+      display:block;
+      font-size:13px;
+      color:#dbe7f5;
+      margin-bottom:7px;
+      font-weight:600;
+    }
+    input{
+      width:100%;
+      padding:15px 14px;
+      border-radius:16px;
+      border:1px solid var(--border);
+      background:var(--card2);
+      color:white;
+      font-size:16px;
+      outline:none;
+    }
+    input::placeholder{color:#7f8ea3}
+    input:focus{
+      border-color:#3b82f6;
+      box-shadow:0 0 0 3px rgba(59,130,246,.15);
+    }
+    button{
+      width:100%;
+      border:none;
+      border-radius:16px;
+      padding:15px 16px;
+      font-size:16px;
+      font-weight:800;
+      color:white;
+      cursor:pointer;
+      margin-top:8px;
+      background:linear-gradient(135deg,var(--cyan),#0f766e);
+      box-shadow:0 10px 24px rgba(8,145,178,.28);
+    }
+    .msg{
+      min-height:20px;
+      margin-top:12px;
+      color:#fca5a5;
+      font-size:13px;
+      line-height:1.4;
+    }
+    .footer{
+      margin-top:14px;
+      text-align:center;
+      color:var(--muted);
+      font-size:13px;
+    }
+    a{
+      color:#93c5fd;
+      text-decoration:none;
+      font-weight:700;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone">
+    <div class="card">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Create account</h1>
+          <div class="subtitle">Set up your Sightline profile</div>
+        </div>
+      </div>
+
+      <div class="section">Account details</div>
+
+      <div class="field">
+        <label class="label" for="name">Full name</label>
+        <input id="name" type="text" placeholder="Naga Monish Munagala" />
+      </div>
+
+      <div class="field">
+        <label class="label" for="email">Email</label>
+        <input id="email" type="email" placeholder="you@example.com" />
+      </div>
+
+      <div class="field">
+        <label class="label" for="password">Password</label>
+        <input id="password" type="password" placeholder="Create a password" />
+      </div>
+
+      <button onclick="signup()">Create Account</button>
+      <div id="msg" class="msg"></div>
+
+      <div class="footer">
+        Already have an account?
+        <a href="/login">Log in</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    async function signup() {
+      const nameInput = document.getElementById('name');
+      const emailInput = document.getElementById('email');
+      const passwordInput = document.getElementById('password');
+      const msg = document.getElementById('msg');
+
+      msg.textContent = '';
+
+      const payload = {
+        name: nameInput.value.trim(),
+        email: emailInput.value.trim(),
+        password: passwordInput.value.trim()
+      };
+
+      const res = await fetch('/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      const json = await res.json();
+
+      if (json.ok) {
+        location.href = json.redirect;
+      } else {
+        msg.textContent = json.message || 'Signup failed';
+      }
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>Sightline</title>
+  <meta name="theme-color" content="#0f172a" />
+  <link rel="manifest" href="/manifest.json" />
+  <style>
+    :root{
+      --bg:#08111f;
+      --card:#0f172a;
+      --card2:#111c31;
+      --border:#23314d;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --green:#22c55e;
+      --red:#ef4444;
+      --yellow:#eab308;
+      --blue:#38bdf8;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,system-ui,Segoe UI,Roboto,sans-serif;
+      background:linear-gradient(180deg,#07101d,#0b1324 45%,#111827);
+      color:var(--text);
+      min-height:100vh;
+    }
+    .wrap{
+      max-width:720px;
+      margin:0 auto;
+      padding:16px 16px 40px;
+    }
+    .title{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:14px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .logo{
+      width:44px;height:44px;border-radius:14px;
+      background:linear-gradient(135deg,#06b6d4,#2563eb);
+      display:flex;align-items:center;justify-content:center;
+      font-weight:800;font-size:20px;
+      box-shadow:0 8px 24px rgba(37,99,235,.28);
+    }
+    .title h1{
+      margin:0;font-size:22px;line-height:1.1;
+    }
+    .title p{
+      margin:2px 0 0;color:var(--muted);font-size:13px;
+    }
+    .badge{
+      padding:8px 12px;border-radius:999px;
+      font-size:12px;font-weight:700;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.04);
+    }
+    .live{color:#86efac}
+    .offline{color:#fca5a5}
+
+    .card{
+      background:rgba(15,23,42,.86);
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:14px;
+      margin-bottom:14px;
+      box-shadow:0 10px 30px rgba(0,0,0,.18);
+      backdrop-filter: blur(8px);
+    }
+
+    /* Video container with overlay */
+    .video-container{
+      position:relative;
+      width:100%;
+      border-radius:18px;
+      overflow:hidden;
+      background:#020617;
+    }
+    video{
+      width:100%;
+      display:block;
+    }
+    
+    /* Spot overlay on video */
+    .spot-overlay{
+      position:absolute;
+      top:0;
+      left:0;
+      width:100%;
+      height:100%;
+      pointer-events:none;
+      overflow:hidden;
+    }
+    .spot-box{
+      position:absolute;
+      border:3px solid;
+      border-radius:8px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      pointer-events:auto;
+      cursor:pointer;
+      transition:all 0.2s;
+    }
+    .spot-box:hover{
+      transform:scale(1.05);
+      z-index:10;
+    }
+    .spot-box.open{
+      border-color:#22c55e;
+      background:rgba(34,197,94,.3);
+    }
+    .spot-box.taken{
+      border-color:#ef4444;
+      background:rgba(239,68,68,.3);
+    }
+    .spot-box.pending{
+      border-color:#eab308;
+      background:rgba(234,179,8,.3);
+    }
+    .spot-label{
+      background:rgba(0,0,0,.7);
+      padding:4px 8px;
+      border-radius:6px;
+      font-size:14px;
+      font-weight:800;
+      color:white;
+      text-shadow:0 1px 2px rgba(0,0,0,.5);
+    }
+    .spot-box.open .spot-label{color:#86efac}
+    .spot-box.taken .spot-label{color:#fca5a5}
+    .spot-box.pending .spot-label{color:#fde68a}
+
+    .grid{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+    }
+
+    .stat{
+      background:var(--card2);
+      border:1px solid var(--border);
+      border-radius:16px;
+      padding:12px;
+      text-align:center;
+    }
+    .stat .num{
+      font-size:28px;
+      font-weight:800;
+      line-height:1;
+      margin-bottom:6px;
+    }
+    .stat .lbl{
+      color:var(--muted);
+      font-size:12px;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+
+    .num-open{color:var(--green)}
+    .num-taken{color:var(--red)}
+    .num-pending{color:var(--yellow)}
+    .num-total{color:var(--blue)}
+
+    .actions{
+      display:grid;
+      grid-template-columns:1fr 1fr 1fr;
+      gap:10px;
+    }
+    button{
+      appearance:none;
+      border:none;
+      border-radius:14px;
+      padding:14px 12px;
+      font-size:15px;
+      font-weight:700;
+      color:white;
+      cursor:pointer;
+    }
+    .btn-start{background:#2563eb}
+    .btn-calibrate{background:#0891b2}
+    .btn-reset{background:#dc2626}
+
+    .sub{
+      color:var(--muted);
+      font-size:13px;
+      margin-top:6px;
+    }
+
+    /* Spot list below video */
+    .spot-list{
+      margin-top:12px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:8px;
+    }
+    .spot-chip{
+      padding:8px 12px;
+      border-radius:10px;
+      font-size:13px;
+      font-weight:700;
+      border:2px solid;
+    }
+    .spot-chip.open{
+      background:rgba(34,197,94,.15);
+      border-color:rgba(34,197,94,.4);
+      color:#86efac;
+    }
+    .spot-chip.taken{
+      background:rgba(239,68,68,.15);
+      border-color:rgba(239,68,68,.4);
+      color:#fca5a5;
+    }
+    .spot-chip.pending{
+      background:rgba(234,179,8,.15);
+      border-color:rgba(234,179,8,.4);
+      color:#fde68a;
+    }
+
+    .log{
+      font-family:ui-monospace,SFMono-Regular,Menlo,monospace;
+      font-size:12px;
+      color:#cbd5e1;
+      white-space:pre-wrap;
+      line-height:1.5;
+      max-height:150px;
+      overflow-y:auto;
+    }
+
+    .hint{
+      color:var(--muted);
+      font-size:13px;
+      line-height:1.5;
+    }
+    
+    /* Legend */
+    .legend{
+      display:flex;
+      gap:16px;
+      margin-top:10px;
+      flex-wrap:wrap;
+    }
+    .legend-item{
+      display:flex;
+      align-items:center;
+      gap:6px;
+      font-size:12px;
+      color:var(--muted);
+    }
+    .legend-dot{
+      width:12px;
+      height:12px;
+      border-radius:4px;
+    }
+    .legend-dot.open{background:#22c55e}
+    .legend-dot.taken{background:#ef4444}
+    .legend-dot.pending{background:#eab308}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="title">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Sightline</h1>
+          <p>Real-time parking detection</p>
+        </div>
+      </div>
+      <div id="statusBadge" class="badge offline">OFFLINE</div>
+    </div>
+
+    <div class="card">
+      <div class="video-container">
+        <video id="video" playsinline autoplay muted></video>
+        <canvas id="captureCanvas" style="display:none;"></canvas>
+        <!-- Spot overlays will be drawn here -->
+        <div id="spotOverlay" class="spot-overlay"></div>
+      </div>
+      <div class="sub" id="cameraNote">Tap Start Camera, then point at parked cars.</div>
+      
+      <div class="legend">
+        <div class="legend-item">
+          <div class="legend-dot open"></div>
+          <span>Open</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot taken"></div>
+          <span>Taken</span>
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot pending"></div>
+          <span>Checking</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="margin-bottom:10px">
+        <label style="color:#94a3b8;font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700">Active Lot</label>
+        <select id="lotSelect" style="width:100%;padding:10px;border-radius:12px;background:#111c31;border:1px solid #23314d;color:white;font-size:14px;margin-top:4px"></select>
+      </div>
+      <div class="actions">
+        <button class="btn-start" id="startBtn">Start Camera</button>
+        <button class="btn-calibrate" id="calibrateBtn">Calibrate</button>
+        <button class="btn-reset" id="resetBtn">Reset</button>
+      </div>
+      <div class="sub">Select lot → Start Camera → point at parked row → Calibrate.</div>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div class="stat">
+          <div id="openCount" class="num num-open">0</div>
+          <div class="lbl">Open</div>
+        </div>
+        <div class="stat">
+          <div id="takenCount" class="num num-taken">0</div>
+          <div class="lbl">Taken</div>
+        </div>
+        <div class="stat">
+          <div id="pendingCount" class="num num-pending">0</div>
+          <div class="lbl">Checking</div>
+        </div>
+        <div class="stat">
+          <div id="totalCount" class="num num-total">0</div>
+          <div class="lbl">Total</div>
+        </div>
+      </div>
+      <div class="sub" id="carsSeen">Cars detected: 0</div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px;">Parking Spots</div>
+      <div id="spotList" class="spot-list">
+        <div class="hint">No spots yet. Calibrate after aiming at parked vehicles.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="font-weight:800;margin-bottom:8px;">Activity Log</div>
+      <div id="log" class="log">Ready. Point camera at parking lot and tap Calibrate.</div>
+    </div>
+  </div>
+
+  <script>
+    let stream = null;
+    let sending = false;
+    let sendLoop = null;
+    let stateSocket = null;
+    let lastState = null;
+    let videoWidth = 0;
+    let videoHeight = 0;
+
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("captureCanvas");
+    const ctx = canvas.getContext("2d", { willReadFrequently: false });
+    const spotOverlay = document.getElementById("spotOverlay");
+
+    const statusBadge = document.getElementById("statusBadge");
+    const cameraNote = document.getElementById("cameraNote");
+    const logEl = document.getElementById("log");
+    const spotList = document.getElementById("spotList");
+
+    function log(msg) {
+      const now = new Date().toLocaleTimeString();
+      logEl.textContent = `[${now}] ${msg}\n` + logEl.textContent.slice(0, 800);
+    }
+
+    function setStatus(live) {
+      statusBadge.textContent = live ? "LIVE" : "OFFLINE";
+      statusBadge.className = "badge " + (live ? "live" : "offline");
+    }
+
+    function wsUrl(path) {
+      const proto = location.protocol === "https:" ? "wss" : "ws";
+      return `${proto}://${location.host}${path}`;
+    }
+
+    function renderState(s) {
+      lastState = s;
+
+      document.getElementById("openCount").textContent = s.open ?? 0;
+      document.getElementById("takenCount").textContent = s.taken ?? 0;
+      document.getElementById("pendingCount").textContent = s.pending ?? 0;
+      document.getElementById("totalCount").textContent = s.total ?? 0;
+      document.getElementById("carsSeen").textContent = `Cars detected: ${s.cars_detected ?? 0}`;
+
+      // Render spot chips list
+      if (!s.spots || !s.spots.length) {
+        spotList.innerHTML = `<div class="hint">No spots yet. Calibrate after aiming at parked vehicles.</div>`;
+      } else {
+        // Sort: open first, then pending, then taken
+        const ordered = [...s.spots].sort((a,b) => {
+          const order = { open:0, pending:1, taken:2 };
+          return (order[a.status] ?? 3) - (order[b.status] ?? 3);
+        });
+
+        spotList.innerHTML = ordered.map(spot => `
+          <div class="spot-chip ${spot.status}" onclick="alert('${spot.id}: ${spot.status.toUpperCase()}')">
+            ${spot.id} - ${spot.status === 'open' ? '✓ OPEN' : spot.status === 'taken' ? '✗ TAKEN' : '⏳ CHECKING'}
+          </div>
+        `).join("");
+      }
+
+      // Render spot boxes on video overlay
+      renderSpotOverlay(s.spots || []);
+
+      if (s.events && s.events.length) {
+        const e = s.events.map(x => `${x.spot_id} ${x.event}`).join(", ");
+        log(`Event: ${e}`);
+      }
+    }
+
+    function renderSpotOverlay(spots) {
+      if (!spots || !spots.length || !videoWidth || !videoHeight) {
+        spotOverlay.innerHTML = '';
+        return;
+      }
+
+      const containerWidth = video.clientWidth;
+      const containerHeight = video.clientHeight;
+
+      // Scale factors from original video to displayed size
+      const scaleX = containerWidth / videoWidth;
+      const scaleY = containerHeight / videoHeight;
+
+      spotOverlay.innerHTML = spots.map(spot => {
+        const cx = spot.cx || 0;
+        const cy = spot.cy || 0;
+        const w = spot.w || 80;
+        const h = spot.h || 60;
+        const status = spot.status || 'unknown';
+        const id = spot.id || '?';
+
+        // Convert to display coordinates
+        let left = (cx - w/2) * scaleX;
+        let top = (cy - h/2) * scaleY;
+        let width = w * scaleX;
+        let height = h * scaleY;
+
+        // Skip spots that are mostly outside the video area
+        if (left + width < 0 || top + height < 0 ||
+            left > containerWidth || top > containerHeight) return '';
+
+        // Clamp to video bounds
+        if (left < 0) { width += left; left = 0; }
+        if (top < 0) { height += top; top = 0; }
+        if (left + width > containerWidth) width = containerWidth - left;
+        if (top + height > containerHeight) height = containerHeight - top;
+
+        const statusIcon = status === 'open' ? '✓' : status === 'taken' ? '✗' : '⏳';
+
+        return `
+          <div class="spot-box ${status}"
+               style="left:${left}px;top:${top}px;width:${width}px;height:${height}px;"
+               onclick="alert('${id}: ${status.toUpperCase()}\\n\\n${status === 'open' ? 'This spot is AVAILABLE!' : status === 'taken' ? 'A car is parked here.' : 'Checking if car is leaving...'}')">
+            <span class="spot-label">${id} ${statusIcon}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function connectStateSocket() {
+      stateSocket = new WebSocket(wsUrl("/ws/state"));
+
+      stateSocket.onopen = () => {
+        setStatus(true);
+        log("Connected to server.");
+      };
+
+      stateSocket.onmessage = (event) => {
+        try {
+          const state = JSON.parse(event.data);
+          renderState(state);
+        } catch (err) {
+          console.error(err);
+        }
+      };
+
+      stateSocket.onclose = () => {
+        setStatus(false);
+        setTimeout(connectStateSocket, 1500);
+      };
+
+      stateSocket.onerror = () => {
+        setStatus(false);
+      };
+    }
+
+    async function startCamera() {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: { ideal: "environment" },
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        });
+
+        video.srcObject = stream;
+        await video.play();
+
+        // Log actual video dimensions (overlay uses scaled canvas dims instead)
+        video.onloadedmetadata = () => {
+          log(`Camera: ${video.videoWidth}x${video.videoHeight}`);
+        };
+
+        cameraNote.textContent = "Camera live. Point at a parking row, then tap Calibrate.";
+        log("Camera started.");
+        startSendingFrames();
+      } catch (err) {
+        log("Camera error: " + err.message);
+        alert("Could not start camera. Make sure you're using HTTPS and allow camera access.");
+      }
+    }
+
+    async function sendFrame() {
+      if (!stream || video.readyState < 2) return;
+      if (sending) return;
+      sending = true;
+
+      try {
+        const targetWidth = 960;
+        const scale = targetWidth / video.videoWidth;
+        canvas.width = targetWidth;
+        canvas.height = Math.round(video.videoHeight * scale);
+
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.72));
+        if (!blob) {
+          sending = false;
+          return;
+        }
+
+        const res = await fetch("/api/frame", {
+          method: "POST",
+          headers: { "Content-Type": "image/jpeg" },
+          body: blob
+        });
+
+        const json = await res.json();
+        if (json.state) {
+          // Update video dimensions for overlay scaling
+          // Always use scaled canvas dimensions since backend coords are based on these
+          videoWidth = canvas.width;
+          videoHeight = canvas.height;
+          renderState(json.state);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        sending = false;
+      }
+    }
+
+    function startSendingFrames() {
+      if (sendLoop) clearInterval(sendLoop);
+      sendLoop = setInterval(sendFrame, 450);
+    }
+
+    async function calibrate() {
+      try {
+        log("Calibrating...");
+        const res = await fetch("/api/calibrate", { method: "POST" });
+        const json = await res.json();
+        log(json.message || "Calibration finished.");
+        if (json.state) {
+          renderState(json.state);
+        }
+        if (json.ok) {
+          cameraNote.textContent = "Calibrated! Spots are now being tracked.";
+        }
+      } catch (err) {
+        log("Calibration failed: " + err.message);
+      }
+    }
+
+    async function resetAll() {
+      try {
+        const res = await fetch("/api/reset", { method: "POST" });
+        const json = await res.json();
+        log(json.message || "Reset complete.");
+        if (json.state) renderState(json.state);
+        spotOverlay.innerHTML = '';
+        cameraNote.textContent = "Reset. Point at parking lot and calibrate again.";
+      } catch (err) {
+        log("Reset failed.");
+      }
+    }
+
+    // Update overlay when window resizes
+    window.addEventListener('resize', () => {
+      if (lastState && lastState.spots) {
+        renderSpotOverlay(lastState.spots);
+      }
+    });
+
+    document.getElementById("startBtn").addEventListener("click", startCamera);
+    document.getElementById("calibrateBtn").addEventListener("click", calibrate);
+    document.getElementById("resetBtn").addEventListener("click", resetAll);
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      });
+    }
+
+    // Load lots into selector and set active lot
+    async function loadLots() {
+      try {
+        const res = await fetch('/api/lots');
+        const json = await res.json();
+        if (!json.ok || !json.lots) return;
+
+        const sel = document.getElementById('lotSelect');
+        json.lots.forEach(lot => {
+          const opt = document.createElement('option');
+          opt.value = lot.id;
+          opt.textContent = lot.name;
+          sel.appendChild(opt);
+        });
+
+        // Auto-select first lot
+        if (json.lots.length > 0) {
+          sel.value = json.lots[0].id;
+          setActiveLot(json.lots[0].id);
+        }
+      } catch(e) {}
+    }
+
+    async function setActiveLot(lotId) {
+      try {
+        await fetch('/api/lots/active', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lot_id: parseInt(lotId) })
+        });
+        log(`Active lot set to ${lotId}`);
+      } catch(e) {}
+    }
+
+    document.getElementById('lotSelect').addEventListener('change', (e) => {
+      if (e.target.value) setActiveLot(e.target.value);
+    });
+
+    loadLots();
+    connectStateSocket();
+  </script>
+</body>
+</html>

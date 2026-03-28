@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>Sightline</title>
+  <link rel="manifest" href="/manifest.json" />
+  <style>
+    :root{
+      --bg:#08111f;
+      --card:rgba(15,23,42,.86);
+      --card2:#111c31;
+      --border:#23314d;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --green:#22c55e;
+      --red:#ef4444;
+      --yellow:#eab308;
+      --blue:#38bdf8;
+      --cyan:#0891b2;
+      --deepblue:#2563eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
+      background:linear-gradient(180deg,#07101d,#0b1324 45%,#111827);
+      color:var(--text);
+      padding:16px 14px 100px;
+    }
+    .wrap{max-width:760px;margin:0 auto}
+
+    .header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+    .brand{display:flex;align-items:center;gap:12px}
+    .logo{width:46px;height:46px;border-radius:16px;background:linear-gradient(135deg,#06b6d4,#2563eb);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:white;box-shadow:0 10px 26px rgba(37,99,235,.28)}
+    h1{margin:0;font-size:24px;line-height:1.05}
+    .subtitle{margin-top:4px;color:var(--muted);font-size:13px}
+    .user-name{padding:8px 12px;border-radius:999px;font-size:12px;font-weight:700;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--blue)}
+
+    .card{background:var(--card);border:1px solid var(--border);border-radius:24px;padding:16px;margin-bottom:14px;box-shadow:0 12px 36px rgba(0,0,0,.22);backdrop-filter:blur(12px)}
+    .section{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.12em;margin-bottom:12px;font-weight:700}
+
+    /* Reservation / directions banner */
+    .directions-banner{background:linear-gradient(135deg,rgba(34,197,94,.12),rgba(6,182,212,.08));border:1px solid rgba(34,197,94,.3);border-radius:18px;padding:18px;margin-bottom:14px;display:none}
+    .directions-banner h3{margin:0 0 4px;font-size:16px;color:var(--green)}
+    .directions-banner .spot-info{font-size:32px;font-weight:900;color:white;margin:8px 0}
+    .directions-banner .lot-info{color:var(--muted);font-size:14px;margin-bottom:4px}
+    .directions-banner .distance{color:var(--blue);font-size:14px;font-weight:700;margin-bottom:12px}
+    .directions-steps{list-style:none;padding:0;margin:12px 0 0}
+    .directions-steps li{padding:10px 0;border-top:1px solid rgba(255,255,255,.06);font-size:14px;color:#dbe7f5;display:flex;align-items:center;gap:10px}
+    .directions-steps li:first-child{border-top:none}
+    .step-num{width:26px;height:26px;border-radius:50%;background:rgba(37,99,235,.2);border:1px solid rgba(37,99,235,.4);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:var(--blue);flex-shrink:0}
+    .dir-actions{display:flex;gap:10px;margin-top:14px}
+    .btn-navigate{flex:1;padding:12px;border:none;border-radius:14px;font-size:14px;font-weight:700;background:linear-gradient(135deg,var(--deepblue),#1d4ed8);color:white;cursor:pointer}
+    .btn-dismiss{padding:12px 16px;border:1px solid var(--border);border-radius:14px;font-size:14px;font-weight:700;background:transparent;color:var(--muted);cursor:pointer}
+
+    /* Reservation banner */
+    .reservation-banner{background:linear-gradient(135deg,rgba(37,99,235,.18),rgba(6,182,212,.12));border:1px solid rgba(37,99,235,.35);border-radius:18px;padding:18px;margin-bottom:14px;display:none}
+    .reservation-banner h3{margin:0 0 6px;font-size:18px;color:var(--blue)}
+    .reservation-banner .spot-num{font-size:36px;font-weight:900;color:var(--green);margin:8px 0}
+    .reservation-banner .lot-name{color:var(--muted);font-size:14px}
+    .reservation-banner .actions{display:flex;gap:10px;margin-top:12px}
+
+    /* Lot cards */
+    .lot-card{background:var(--card2);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:10px;transition:border-color .2s}
+    .lot-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+    .lot-name{font-weight:700;font-size:15px}
+    .lot-dist{font-size:12px;color:var(--blue);font-weight:600}
+    .lot-type{font-size:11px;padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--border);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+    .lot-bar{height:8px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:8px}
+    .lot-fill{height:100%;border-radius:4px;transition:width .3s}
+    .lot-fill.low{background:var(--green)}
+    .lot-fill.medium{background:var(--yellow)}
+    .lot-fill.high{background:var(--red)}
+    .lot-stats{display:flex;gap:16px;font-size:13px;color:var(--muted)}
+    .lot-stats span{font-weight:700}
+    .lot-stats .open{color:var(--green)}
+    .lot-stats .taken{color:var(--red)}
+    .lot-recommendation{margin-top:6px;font-size:12px;padding:6px 10px;border-radius:8px;font-weight:600}
+    .rec-go{background:rgba(34,197,94,.12);color:#86efac}
+    .rec-busy{background:rgba(234,179,8,.12);color:#fde68a}
+    .rec-full{background:rgba(239,68,68,.12);color:#fca5a5}
+
+    /* Find spot */
+    .find-spot-btn{width:100%;padding:16px;border:none;border-radius:16px;font-size:16px;font-weight:700;background:linear-gradient(135deg,var(--green),#16a34a);color:white;box-shadow:0 10px 24px rgba(34,197,94,.25);cursor:pointer;margin-bottom:10px}
+    .find-spot-btn:disabled{opacity:.5;cursor:not-allowed}
+    .loc-status{color:var(--muted);font-size:12px;margin-top:6px}
+
+    /* Buttons */
+    button{cursor:pointer}
+    .btn-sm{padding:10px 16px;border:none;border-radius:12px;font-size:13px;font-weight:700;cursor:pointer}
+    .btn-cancel{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3)}
+    .btn-outline{background:rgba(255,255,255,.04);border:1px solid var(--border);color:#dbe7f5;width:100%;padding:14px;border-radius:16px;font-size:14px;font-weight:700}
+    .btn-logout{background:#dc2626;color:white;border:none;width:100%;padding:14px;border-radius:16px;font-size:14px;font-weight:700}
+
+    .empty-state{text-align:center;padding:24px;color:var(--muted);font-size:14px;line-height:1.6}
+
+    /* Bottom nav */
+    .bottom-nav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,17,31,.95);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:10px 0 env(safe-area-inset-bottom,10px);backdrop-filter:blur(12px);z-index:100}
+    .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--muted);font-size:10px;font-weight:600;text-decoration:none;padding:4px 12px}
+    .nav-item.active{color:var(--blue)}
+    .nav-icon{font-size:20px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Sightline</h1>
+          <div class="subtitle">Smart parking assistant</div>
+        </div>
+      </div>
+      <div id="userName" class="user-name">...</div>
+    </div>
+
+    <!-- Directions banner (shown after finding a spot) -->
+    <div id="directionsBanner" class="directions-banner">
+      <h3>Your nearest spot</h3>
+      <div id="dirSpotInfo" class="spot-info"></div>
+      <div id="dirLotInfo" class="lot-info"></div>
+      <div id="dirDistance" class="distance"></div>
+      <ol id="dirSteps" class="directions-steps"></ol>
+      <div class="dir-actions">
+        <button class="btn-navigate" onclick="viewOnMap()">View on Lot Map</button>
+        <button class="btn-navigate" style="background:linear-gradient(135deg,#22c55e,#16a34a)" onclick="openMaps()">Open in Maps</button>
+        <button class="btn-dismiss" onclick="dismissDirections()">X</button>
+      </div>
+    </div>
+
+    <!-- Reservation banner -->
+    <div id="reservationBanner" class="reservation-banner">
+      <h3>Your Reserved Spot</h3>
+      <div id="resSpot" class="spot-num">--</div>
+      <div id="resLot" class="lot-name">--</div>
+      <div class="actions">
+        <button class="btn-sm btn-cancel" onclick="cancelReservation()">Cancel Reservation</button>
+      </div>
+    </div>
+
+    <!-- Find a spot -->
+    <div class="card">
+      <div class="section">Find nearest spot</div>
+      <button id="findBtn" class="find-spot-btn" onclick="findSpot()">Find Me the Nearest Open Spot</button>
+      <div id="locStatus" class="loc-status">Getting your location...</div>
+    </div>
+
+    <!-- Lot awareness - sorted by distance -->
+    <div class="card">
+      <div class="section">Nearby parking</div>
+      <div id="lotList">
+        <div class="empty-state">Loading...</div>
+      </div>
+    </div>
+
+    <!-- Account -->
+    <div class="card">
+      <div class="section">Account</div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn-outline" onclick="location.href='/profile'">Edit Vehicle Profile</button>
+        <button class="btn-logout" onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <a href="/app" class="nav-item active"><span class="nav-icon">P</span>Park</a>
+    <a href="/map" class="nav-item"><span class="nav-icon">M</span>Map</a>
+    <a href="/profile" class="nav-item"><span class="nav-icon">U</span>Profile</a>
+  </div>
+
+  <script>
+    let currentUser = null;
+    let userLat = null;
+    let userLon = null;
+    let assignedLot = null; // for maps link
+    let refreshTimer = null;
+
+    // --- Geolocation ---
+    function initLocation() {
+      const status = document.getElementById('locStatus');
+      const btn = document.getElementById('findBtn');
+
+      if (!navigator.geolocation) {
+        status.textContent = 'Geolocation not supported by your browser.';
+        btn.disabled = true;
+        return;
+      }
+
+      navigator.geolocation.watchPosition(
+        pos => {
+          userLat = pos.coords.latitude;
+          userLon = pos.coords.longitude;
+          status.textContent = `Location locked (${userLat.toFixed(4)}, ${userLon.toFixed(4)})`;
+          btn.disabled = false;
+        },
+        err => {
+          status.textContent = 'Location access denied. Tap to enable in browser settings.';
+          btn.disabled = true;
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+
+    // --- Find nearest spot ---
+    async function findSpot() {
+      const banner = document.getElementById('directionsBanner');
+      const btn = document.getElementById('findBtn');
+
+      if (!userLat || !userLon) {
+        document.getElementById('locStatus').textContent = 'Waiting for location...';
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Searching nearby...';
+
+      try {
+        const res = await fetch(`/api/find-spot?lat=${userLat}&lon=${userLon}`);
+        const json = await res.json();
+
+        if (json.ok && json.spot) {
+          assignedLot = json;
+
+          // Auto-reserve the spot so nobody else takes it
+          try {
+            await fetch('/api/reserve', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                lot_id: json.lot.id,
+                spot_number: json.spot.spot_number,
+              })
+            });
+          } catch(e) {}
+
+          const distText = json.distance_m < 1000
+            ? `${json.distance_m}m away`
+            : `${(json.distance_m / 1000).toFixed(1)}km away`;
+
+          document.getElementById('dirSpotInfo').textContent =
+            `Spot ${json.spot.spot_number}`;
+          document.getElementById('dirLotInfo').textContent =
+            `${json.lot_name}${json.lot_address ? ' — ' + json.lot_address : ''}`;
+          document.getElementById('dirDistance').textContent = distText;
+
+          const steps = buildDirections(json);
+          document.getElementById('dirSteps').innerHTML = steps.map((s, i) =>
+            `<li><span class="step-num">${i + 1}</span>${s}</li>`
+          ).join('');
+
+          banner.style.display = 'block';
+          banner.scrollIntoView({ behavior: 'smooth' });
+
+          // Refresh reservation banner
+          loadReservation();
+        } else {
+          alert(json.message || 'No open spots found nearby.');
+        }
+      } catch(e) {
+        alert('Error finding spot.');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Find Me the Nearest Open Spot';
+    }
+
+    function buildDirections(data) {
+      const steps = [];
+      const dist = data.distance_m;
+      const lotName = data.lot_name;
+      const spotNum = data.spot.spot_number;
+      const address = data.lot_address;
+
+      if (dist > 500) {
+        steps.push(`Head toward <b>${lotName}</b>${address ? ' at ' + address : ''}`);
+      } else if (dist > 100) {
+        steps.push(`<b>${lotName}</b> is nearby${address ? ' at ' + address : ''}`);
+      } else {
+        steps.push(`You are at <b>${lotName}</b>`);
+      }
+
+      if (dist > 200) {
+        steps.push(`Drive ${dist < 1000 ? dist + 'm' : (dist/1000).toFixed(1) + 'km'} to the lot entrance`);
+      }
+
+      steps.push(`Enter <b>${lotName}</b> and look for Spot <b>${spotNum}</b>`);
+      steps.push(`Park in Spot <b>${spotNum}</b> — it is currently open`);
+
+      return steps;
+    }
+
+    function openMaps() {
+      if (!assignedLot) return;
+      const lat = assignedLot.lot_lat;
+      const lon = assignedLot.lot_lon;
+      const name = encodeURIComponent(assignedLot.lot_name);
+      // Try Apple Maps first (iOS), falls back to Google Maps
+      const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+      if (ios) {
+        window.open(`maps://maps.apple.com/?daddr=${lat},${lon}&q=${name}`, '_blank');
+      } else {
+        window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}`, '_blank');
+      }
+    }
+
+    function viewOnMap() {
+      if (!assignedLot) return;
+      const lotId = assignedLot.lot.id;
+      const spotNum = assignedLot.spot.spot_number;
+      location.href = `/map?lot_id=${lotId}&spot=${encodeURIComponent(spotNum)}`;
+    }
+
+    function dismissDirections() {
+      document.getElementById('directionsBanner').style.display = 'none';
+      assignedLot = null;
+    }
+
+    // --- Lots sorted by distance ---
+    async function loadLots() {
+      try {
+        let url = '/api/lots';
+        if (userLat && userLon) {
+          url = `/api/lots/nearby?lat=${userLat}&lon=${userLon}`;
+        }
+        const res = await fetch(url);
+        const json = await res.json();
+
+        // Handle nearby endpoint (has distance) or regular lots endpoint
+        let lots;
+        if (json.lots && json.lots[0] && json.lots[0].distance_m !== undefined) {
+          lots = json.lots;
+        } else if (json.ok && json.lots) {
+          lots = json.lots.map(l => ({ lot: l, open: 0, taken: 0, total: l.total_spots || 1, distance_m: null }));
+        } else {
+          document.getElementById('lotList').innerHTML = '<div class="empty-state">No lots available.</div>';
+          return;
+        }
+
+        document.getElementById('lotList').innerHTML = lots.map(item => {
+          const lot = item.lot;
+          const open = item.open || 0;
+          const taken = item.taken || 0;
+          const total = item.total || (open + taken) || 1;
+          const pct = total > 0 ? Math.round((taken / total) * 100) : 0;
+          const dist = item.distance_m;
+
+          let fillClass = 'low', recClass = 'rec-go', recText = 'Plenty of spots';
+          if (pct > 85) { fillClass = 'high'; recClass = 'rec-full'; recText = 'Almost full — try another'; }
+          else if (pct > 60) { fillClass = 'medium'; recClass = 'rec-busy'; recText = 'Filling up'; }
+
+          const distLabel = dist != null
+            ? (dist < 1000 ? `${dist}m` : `${(dist/1000).toFixed(1)}km`)
+            : '';
+
+          return `
+            <div class="lot-card">
+              <div class="lot-top">
+                <div>
+                  <div class="lot-name">${lot.name}</div>
+                  ${distLabel ? `<div class="lot-dist">${distLabel} away</div>` : ''}
+                </div>
+                <div class="lot-type">${lot.lot_type || 'general'}</div>
+              </div>
+              <div class="lot-bar"><div class="lot-fill ${fillClass}" style="width:${pct}%"></div></div>
+              <div class="lot-stats">
+                <div><span class="open">${open}</span> open</div>
+                <div><span class="taken">${taken}</span> taken</div>
+                <div>${total} total</div>
+              </div>
+              <div class="lot-recommendation ${recClass}">${recText}</div>
+            </div>
+          `;
+        }).join('');
+      } catch(e) {
+        document.getElementById('lotList').innerHTML = '<div class="empty-state">Could not load lots.</div>';
+      }
+    }
+
+    // --- Reservation ---
+    async function loadReservation() {
+      try {
+        const res = await fetch('/api/reservation');
+        const json = await res.json();
+        const banner = document.getElementById('reservationBanner');
+        if (json.ok && json.reservation) {
+          document.getElementById('resSpot').textContent = 'Spot ' + json.reservation.spot_number;
+          document.getElementById('resLot').textContent = json.reservation.lot_name || '';
+          banner.style.display = 'block';
+        } else {
+          banner.style.display = 'none';
+        }
+      } catch(e) {
+        document.getElementById('reservationBanner').style.display = 'none';
+      }
+    }
+
+    async function cancelReservation() {
+      if (!confirm('Cancel your reservation?')) return;
+      try {
+        await fetch('/api/reservation/cancel', { method:'POST' });
+        loadReservation();
+        loadLots();
+      } catch(e) {}
+    }
+
+    // --- Auth ---
+    async function loadMe() {
+      const res = await fetch('/api/me');
+      const json = await res.json();
+      if (!json.ok) { location.href = '/login'; return; }
+      currentUser = json;
+      document.getElementById('userName').textContent = json.user?.name || 'User';
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method:'POST' });
+      location.href = '/login';
+    }
+
+    // --- Init ---
+    async function init() {
+      await loadMe();
+      initLocation();
+      loadReservation();
+      loadLots();
+      refreshTimer = setInterval(() => { loadLots(); loadReservation(); }, 10000);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearInterval(refreshTimer);
+      } else {
+        loadLots(); loadReservation();
+        refreshTimer = setInterval(() => { loadLots(); loadReservation(); }, 10000);
+      }
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    init();
+  </script>
+</body>
+</html>

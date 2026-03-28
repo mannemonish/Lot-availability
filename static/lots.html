@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+  <title>Lot Availability • Sightline</title>
+  <link rel="manifest" href="/manifest.json" />
+  <style>
+    :root{
+      --bg:#08111f;
+      --card:rgba(15,23,42,.86);
+      --card2:#111c31;
+      --border:#23314d;
+      --text:#f8fafc;
+      --muted:#94a3b8;
+      --green:#22c55e;
+      --red:#ef4444;
+      --yellow:#eab308;
+      --blue:#38bdf8;
+      --cyan:#0891b2;
+      --deepblue:#2563eb;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",system-ui,sans-serif;
+      background:linear-gradient(180deg,#07101d,#0b1324 45%,#111827);
+      color:var(--text);
+      padding:16px 14px 100px;
+    }
+    .wrap{
+      max-width:800px;
+      margin:0 auto;
+    }
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:12px;
+      margin-bottom:18px;
+    }
+    .brand{
+      display:flex;
+      align-items:center;
+      gap:12px;
+    }
+    .logo{
+      width:46px;
+      height:46px;
+      border-radius:16px;
+      background:linear-gradient(135deg,#06b6d4,#2563eb);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:22px;
+      font-weight:800;
+      color:white;
+      box-shadow:0 10px 26px rgba(37,99,235,.28);
+    }
+    h1{
+      margin:0;
+      font-size:24px;
+      line-height:1.05;
+    }
+    .subtitle{
+      margin-top:4px;
+      color:var(--muted);
+      font-size:13px;
+    }
+    .badge{
+      padding:8px 12px;
+      border-radius:999px;
+      font-size:12px;
+      font-weight:700;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.04);
+    }
+    .live{color:#86efac; border-color:rgba(134,239,172,.3)}
+    
+    .card{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:24px;
+      padding:18px;
+      margin-bottom:14px;
+      box-shadow:0 12px 36px rgba(0,0,0,.22);
+      backdrop-filter:blur(12px);
+    }
+    .section{
+      color:var(--muted);
+      font-size:11px;
+      text-transform:uppercase;
+      letter-spacing:.12em;
+      margin-bottom:12px;
+      font-weight:700;
+    }
+    
+    /* Filter tabs */
+    .tabs{
+      display:flex;
+      gap:8px;
+      overflow-x:auto;
+      padding-bottom:12px;
+      margin-bottom:12px;
+      border-bottom:1px solid var(--border);
+    }
+    .tab{
+      padding:10px 16px;
+      border-radius:12px;
+      font-size:14px;
+      font-weight:600;
+      border:1px solid var(--border);
+      background:rgba(255,255,255,.04);
+      color:var(--muted);
+      cursor:pointer;
+      white-space:nowrap;
+      transition:all 0.2s;
+    }
+    .tab:hover{
+      background:rgba(255,255,255,.08);
+    }
+    .tab.active{
+      background:linear-gradient(135deg,var(--cyan),#0f766e);
+      border-color:transparent;
+      color:white;
+    }
+    
+    /* Lot cards */
+    .lot-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(300px, 1fr));
+      gap:14px;
+    }
+    .lot-card{
+      background:var(--card2);
+      border:1px solid var(--border);
+      border-radius:20px;
+      padding:16px;
+      cursor:pointer;
+      transition:all 0.2s;
+    }
+    .lot-card:hover{
+      border-color:var(--cyan);
+      transform:translateY(-2px);
+    }
+    .lot-header{
+      display:flex;
+      justify-content:space-between;
+      align-items:flex-start;
+      margin-bottom:12px;
+    }
+    .lot-name{
+      font-size:18px;
+      font-weight:800;
+      margin-bottom:4px;
+    }
+    .lot-type{
+      display:inline-block;
+      padding:4px 10px;
+      border-radius:999px;
+      font-size:11px;
+      font-weight:700;
+      text-transform:uppercase;
+    }
+    .lot-type.commuter{background:rgba(59,130,246,.2);color:#93c5fd}
+    .lot-type.resident{background:rgba(168,85,247,.2);color:#d8b4fe}
+    .lot-type.faculty{background:rgba(234,179,8,.2);color:#fde68a}
+    .lot-type.visitor{background:rgba(34,197,94,.2);color:#86efac}
+    .lot-type.paid{background:rgba(239,68,68,.2);color:#fca5a5}
+    
+    .lot-stats{
+      display:flex;
+      gap:16px;
+      margin:12px 0;
+    }
+    .lot-stat{
+      text-align:center;
+    }
+    .lot-stat-val{
+      font-size:24px;
+      font-weight:800;
+      line-height:1;
+    }
+    .lot-stat-lbl{
+      font-size:11px;
+      color:var(--muted);
+      text-transform:uppercase;
+      margin-top:4px;
+    }
+    .lot-stat-val.open{color:var(--green)}
+    .lot-stat-val.taken{color:var(--red)}
+    .lot-stat-val.total{color:var(--blue)}
+    
+    /* Progress bar */
+    .occupancy-bar{
+      height:8px;
+      background:rgba(255,255,255,.1);
+      border-radius:4px;
+      overflow:hidden;
+      margin-top:12px;
+    }
+    .occupancy-fill{
+      height:100%;
+      border-radius:4px;
+      transition:width 0.5s ease;
+    }
+    .occupancy-fill.low{background:var(--green)}
+    .occupancy-fill.medium{background:var(--yellow)}
+    .occupancy-fill.high{background:var(--red)}
+    
+    .occupancy-text{
+      display:flex;
+      justify-content:space-between;
+      font-size:12px;
+      color:var(--muted);
+      margin-top:6px;
+    }
+    
+    /* Paid badge */
+    .paid-badge{
+      display:inline-flex;
+      align-items:center;
+      gap:4px;
+      padding:4px 8px;
+      border-radius:8px;
+      background:rgba(239,68,68,.15);
+      color:#fca5a5;
+      font-size:11px;
+      font-weight:700;
+    }
+    
+    /* Empty state */
+    .empty{
+      text-align:center;
+      padding:40px 20px;
+      color:var(--muted);
+    }
+    .empty-icon{
+      font-size:48px;
+      margin-bottom:12px;
+    }
+    
+    /* Bottom nav */
+    .nav{
+      position:fixed;
+      bottom:0;
+      left:0;
+      right:0;
+      background:rgba(8,17,31,.95);
+      backdrop-filter:blur(12px);
+      border-top:1px solid var(--border);
+      padding:10px 16px 24px;
+      display:flex;
+      justify-content:space-around;
+      z-index:100;
+    }
+    .nav-item{
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      gap:4px;
+      color:var(--muted);
+      text-decoration:none;
+      font-size:11px;
+      font-weight:600;
+    }
+    .nav-item.active{
+      color:var(--cyan);
+    }
+    .nav-icon{
+      font-size:22px;
+    }
+    
+    /* Loading */
+    .loading{
+      text-align:center;
+      padding:40px;
+      color:var(--muted);
+    }
+    .spinner{
+      width:32px;
+      height:32px;
+      border:3px solid var(--border);
+      border-top-color:var(--cyan);
+      border-radius:50%;
+      animation:spin 1s linear infinite;
+      margin:0 auto 12px;
+    }
+    @keyframes spin{
+      to{transform:rotate(360deg)}
+    }
+    
+    /* ========== DETAIL VIEW ========== */
+    .detail-view{
+      display:none;
+    }
+    .detail-view.active{
+      display:block;
+    }
+    .list-view.hidden{
+      display:none;
+    }
+    
+    .back-btn{
+      display:inline-flex;
+      align-items:center;
+      gap:8px;
+      padding:10px 16px;
+      border-radius:12px;
+      background:rgba(255,255,255,.04);
+      border:1px solid var(--border);
+      color:var(--text);
+      font-size:14px;
+      font-weight:600;
+      cursor:pointer;
+      margin-bottom:16px;
+    }
+    .back-btn:hover{
+      background:rgba(255,255,255,.08);
+    }
+    
+    .detail-header{
+      margin-bottom:16px;
+    }
+    .detail-title{
+      font-size:24px;
+      font-weight:800;
+      margin-bottom:4px;
+    }
+    .detail-subtitle{
+      color:var(--muted);
+      font-size:14px;
+    }
+    
+    /* Summary stats in detail view */
+    .detail-stats{
+      display:grid;
+      grid-template-columns:repeat(4,1fr);
+      gap:10px;
+      margin-bottom:16px;
+    }
+    .detail-stat{
+      background:var(--card2);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:14px 10px;
+      text-align:center;
+    }
+    .detail-stat-val{
+      font-size:28px;
+      font-weight:800;
+      line-height:1;
+    }
+    .detail-stat-lbl{
+      font-size:11px;
+      color:var(--muted);
+      text-transform:uppercase;
+      margin-top:6px;
+    }
+    .detail-stat-val.open{color:var(--green)}
+    .detail-stat-val.taken{color:var(--red)}
+    .detail-stat-val.pending{color:var(--yellow)}
+    .detail-stat-val.total{color:var(--blue)}
+    
+    /* ========== VISUAL PARKING MAP ========== */
+    .parking-map-container{
+      position:relative;
+      width:100%;
+      background:#0a1628;
+      border-radius:16px;
+      overflow:hidden;
+      border:1px solid var(--border);
+    }
+    .parking-map{
+      position:relative;
+      width:100%;
+      aspect-ratio:16/9;
+    }
+    .parking-spot{
+      position:absolute;
+      border-radius:8px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      cursor:pointer;
+      transition:all 0.2s;
+      border:2px solid;
+      font-weight:700;
+    }
+    .parking-spot:hover{
+      transform:scale(1.1);
+      z-index:10;
+    }
+    .parking-spot.open{
+      background:rgba(34,197,94,.25);
+      border-color:rgba(34,197,94,.6);
+      color:#86efac;
+    }
+    .parking-spot.taken{
+      background:rgba(239,68,68,.25);
+      border-color:rgba(239,68,68,.6);
+      color:#fca5a5;
+    }
+    .parking-spot.pending{
+      background:rgba(234,179,8,.25);
+      border-color:rgba(234,179,8,.6);
+      color:#fde68a;
+    }
+    .parking-spot.reserved{
+      background:rgba(168,85,247,.25);
+      border-color:rgba(168,85,247,.6);
+      color:#d8b4fe;
+    }
+    .parking-spot.unknown{
+      background:rgba(148,163,184,.15);
+      border-color:rgba(148,163,184,.4);
+      color:#94a3b8;
+    }
+    .spot-label{
+      font-size:14px;
+      font-weight:800;
+    }
+    .spot-status-icon{
+      font-size:18px;
+      margin-bottom:2px;
+    }
+    
+    /* Legend */
+    .legend{
+      display:flex;
+      flex-wrap:wrap;
+      gap:16px;
+      margin-top:16px;
+      padding-top:16px;
+      border-top:1px solid var(--border);
+    }
+    .legend-item{
+      display:flex;
+      align-items:center;
+      gap:8px;
+      font-size:13px;
+      color:var(--muted);
+    }
+    .legend-dot{
+      width:16px;
+      height:16px;
+      border-radius:6px;
+    }
+    .legend-dot.open{background:rgba(34,197,94,.5)}
+    .legend-dot.taken{background:rgba(239,68,68,.5)}
+    .legend-dot.pending{background:rgba(234,179,8,.5)}
+    .legend-dot.reserved{background:rgba(168,85,247,.5)}
+    
+    /* Spot list below map */
+    .spot-list{
+      margin-top:16px;
+    }
+    .spot-list-title{
+      font-size:14px;
+      font-weight:700;
+      margin-bottom:10px;
+      color:var(--text);
+    }
+    .spot-list-grid{
+      display:grid;
+      grid-template-columns:repeat(auto-fill, minmax(100px, 1fr));
+      gap:8px;
+    }
+    .spot-list-item{
+      padding:10px;
+      border-radius:10px;
+      text-align:center;
+      font-weight:600;
+      font-size:13px;
+    }
+    .spot-list-item.open{
+      background:rgba(34,197,94,.15);
+      color:#86efac;
+    }
+    .spot-list-item.taken{
+      background:rgba(239,68,68,.15);
+      color:#fca5a5;
+    }
+    .spot-list-item.pending{
+      background:rgba(234,179,8,.15);
+      color:#fde68a;
+    }
+    
+    /* No spots message */
+    .no-spots{
+      text-align:center;
+      padding:40px 20px;
+      color:var(--muted);
+    }
+    .no-spots-icon{
+      font-size:48px;
+      margin-bottom:12px;
+    }
+    .calibrate-hint{
+      margin-top:16px;
+      padding:16px;
+      background:rgba(8,145,178,.1);
+      border:1px solid rgba(8,145,178,.3);
+      border-radius:12px;
+      color:#67e8f9;
+      font-size:13px;
+      text-align:left;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">S</div>
+        <div>
+          <h1>Lot Availability</h1>
+          <div class="subtitle">Real-time parking status</div>
+        </div>
+      </div>
+      <div id="statusBadge" class="badge live">● LIVE</div>
+    </div>
+
+    <!-- LIST VIEW -->
+    <div id="listView" class="list-view">
+      <div class="card">
+        <div class="tabs" id="tabs">
+          <div class="tab active" data-filter="all">All Lots</div>
+          <div class="tab" data-filter="commuter">Commuter</div>
+          <div class="tab" data-filter="resident">Resident</div>
+          <div class="tab" data-filter="faculty">Faculty</div>
+          <div class="tab" data-filter="visitor">Visitor</div>
+          <div class="tab" data-filter="paid">Paid</div>
+        </div>
+        
+        <div id="lotsContainer" class="lot-grid">
+          <div class="loading">
+            <div class="spinner"></div>
+            Loading lots...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DETAIL VIEW -->
+    <div id="detailView" class="detail-view">
+      <button class="back-btn" onclick="showListView()">
+        ← Back to all lots
+      </button>
+      
+      <div class="card">
+        <div class="detail-header">
+          <div class="detail-title" id="detailTitle">Lot Name</div>
+          <div class="detail-subtitle" id="detailSubtitle">Loading...</div>
+        </div>
+        
+        <div class="detail-stats">
+          <div class="detail-stat">
+            <div class="detail-stat-val open" id="detailOpen">0</div>
+            <div class="detail-stat-lbl">Open</div>
+          </div>
+          <div class="detail-stat">
+            <div class="detail-stat-val taken" id="detailTaken">0</div>
+            <div class="detail-stat-lbl">Taken</div>
+          </div>
+          <div class="detail-stat">
+            <div class="detail-stat-val pending" id="detailPending">0</div>
+            <div class="detail-stat-lbl">Pending</div>
+          </div>
+          <div class="detail-stat">
+            <div class="detail-stat-val total" id="detailTotal">0</div>
+            <div class="detail-stat-lbl">Total</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="section">Visual Parking Map</div>
+        <div class="parking-map-container">
+          <div class="parking-map" id="parkingMap">
+            <!-- Spots will be positioned here based on coordinates -->
+          </div>
+        </div>
+        
+        <div class="legend">
+          <div class="legend-item">
+            <div class="legend-dot open"></div>
+            <span>Open</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot taken"></div>
+            <span>Taken</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot pending"></div>
+            <span>Checking</span>
+          </div>
+          <div class="legend-item">
+            <div class="legend-dot reserved"></div>
+            <span>Reserved</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="card">
+        <div class="section">Spot List</div>
+        <div class="spot-list">
+          <div class="spot-list-title">🟢 Open Spots</div>
+          <div class="spot-list-grid" id="openSpotsList"></div>
+        </div>
+        <div class="spot-list" style="margin-top:16px;">
+          <div class="spot-list-title">🔴 Taken Spots</div>
+          <div class="spot-list-grid" id="takenSpotsList"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="nav">
+    <a href="/" class="nav-item">
+      <span class="nav-icon">📷</span>
+      Camera
+    </a>
+    <a href="/lots" class="nav-item active">
+      <span class="nav-icon">🅿️</span>
+      Lots
+    </a>
+    <a href="/app" class="nav-item">
+      <span class="nav-icon">✓</span>
+      Check
+    </a>
+    <a href="/profile" class="nav-item">
+      <span class="nav-icon">👤</span>
+      Profile
+    </a>
+  </nav>
+
+  <script>
+    let allLots = [];
+    let currentFilter = 'all';
+    let currentLotId = null;
+    let refreshInterval = null;
+
+    // Load lots from API
+    async function loadLots() {
+      try {
+        const res = await fetch('/api/availability');
+        const json = await res.json();
+        
+        if (json.ok && json.lots) {
+          allLots = json.lots;
+          renderLots();
+        }
+      } catch (err) {
+        console.error('Failed to load lots:', err);
+        document.getElementById('lotsContainer').innerHTML = `
+          <div class="empty">
+            <div class="empty-icon">⚠️</div>
+            <div>Failed to load lots</div>
+          </div>
+        `;
+      }
+    }
+
+    // Render lots based on filter
+    function renderLots() {
+      const container = document.getElementById('lotsContainer');
+      
+      let filtered = allLots;
+      if (currentFilter !== 'all') {
+        filtered = allLots.filter(lot => lot.lot_type === currentFilter);
+      }
+      
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div class="empty">
+            <div class="empty-icon">🅿️</div>
+            <div>No lots found</div>
+          </div>
+        `;
+        return;
+      }
+      
+      container.innerHTML = filtered.map(lot => {
+        const occupancy = lot.occupancy_percent || 0;
+        const occupancyClass = occupancy < 50 ? 'low' : occupancy < 80 ? 'medium' : 'high';
+        
+        return `
+          <div class="lot-card" onclick="showLotDetail(${lot.lot_id})">
+            <div class="lot-header">
+              <div>
+                <div class="lot-name">${lot.name}</div>
+                <span class="lot-type ${lot.lot_type}">${lot.lot_type}</span>
+              </div>
+              ${lot.is_paid ? `<span class="paid-badge">💳 $${lot.hourly_rate || 0}/hr</span>` : ''}
+            </div>
+            
+            <div class="lot-stats">
+              <div class="lot-stat">
+                <div class="lot-stat-val open">${lot.open}</div>
+                <div class="lot-stat-lbl">Open</div>
+              </div>
+              <div class="lot-stat">
+                <div class="lot-stat-val taken">${lot.taken}</div>
+                <div class="lot-stat-lbl">Taken</div>
+              </div>
+              <div class="lot-stat">
+                <div class="lot-stat-val total">${lot.total}</div>
+                <div class="lot-stat-lbl">Total</div>
+              </div>
+            </div>
+            
+            <div class="occupancy-bar">
+              <div class="occupancy-fill ${occupancyClass}" style="width:${occupancy}%"></div>
+            </div>
+            <div class="occupancy-text">
+              <span>${occupancy}% full</span>
+              <span>Tap to see map →</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Show lot detail with visual map
+    async function showLotDetail(lotId) {
+      currentLotId = lotId;
+      
+      document.getElementById('listView').classList.add('hidden');
+      document.getElementById('detailView').classList.add('active');
+      
+      // Show loading
+      document.getElementById('parkingMap').innerHTML = `
+        <div class="loading" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);">
+          <div class="spinner"></div>
+          Loading map...
+        </div>
+      `;
+      
+      await loadLotDetail(lotId);
+    }
+
+    // Load lot detail
+    async function loadLotDetail(lotId) {
+      try {
+        const res = await fetch(`/api/lots/${lotId}`);
+        const json = await res.json();
+        
+        if (!json.ok) {
+          document.getElementById('parkingMap').innerHTML = `
+            <div class="no-spots">
+              <div class="no-spots-icon">❌</div>
+              <div>Failed to load lot details</div>
+            </div>
+          `;
+          return;
+        }
+        
+        const lot = json.lot;
+        const availability = json.availability || {};
+        const spots = json.spots || [];
+        
+        // Update header
+        document.getElementById('detailTitle').textContent = lot.name;
+        document.getElementById('detailSubtitle').textContent = 
+          `${lot.lot_type.charAt(0).toUpperCase() + lot.lot_type.slice(1)} Lot` +
+          (lot.is_paid ? ` • $${lot.hourly_rate}/hr` : ' • Free parking');
+        
+        // Update stats
+        document.getElementById('detailOpen').textContent = availability.open || 0;
+        document.getElementById('detailTaken').textContent = availability.taken || 0;
+        document.getElementById('detailPending').textContent = availability.pending || 0;
+        document.getElementById('detailTotal').textContent = availability.total || lot.total_spots || 0;
+        
+        // Render visual map and lists
+        renderParkingMap(spots);
+        renderSpotLists(spots);
+        
+      } catch (err) {
+        console.error('Failed to load lot detail:', err);
+        document.getElementById('parkingMap').innerHTML = `
+          <div class="no-spots">
+            <div class="no-spots-icon">⚠️</div>
+            <div>Error loading spots</div>
+          </div>
+        `;
+      }
+    }
+
+    // Render visual parking map with spots at their actual positions
+    function renderParkingMap(spots) {
+      const container = document.getElementById('parkingMap');
+      
+      if (!spots || spots.length === 0) {
+        container.innerHTML = `
+          <div class="no-spots" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:90%;">
+            <div class="no-spots-icon">📷</div>
+            <div>No spots detected yet</div>
+            <div class="calibrate-hint">
+              💡 <strong>To see the map:</strong><br>
+              1. Go to Camera page<br>
+              2. Point camera at this parking lot<br>
+              3. Tap <strong>Calibrate</strong><br>
+              4. Come back here to see the visual map
+            </div>
+          </div>
+        `;
+        return;
+      }
+      
+      // Find the bounds of all spots
+      let minX = Infinity, maxX = 0, minY = Infinity, maxY = 0;
+      let maxW = 0, maxH = 0;
+      
+      spots.forEach(spot => {
+        const cx = spot.cx || 0;
+        const cy = spot.cy || 0;
+        const w = spot.width || 80;
+        const h = spot.height || 60;
+        
+        minX = Math.min(minX, cx - w/2);
+        maxX = Math.max(maxX, cx + w/2);
+        minY = Math.min(minY, cy - h/2);
+        maxY = Math.max(maxY, cy + h/2);
+        maxW = Math.max(maxW, w);
+        maxH = Math.max(maxH, h);
+      });
+      
+      // Add padding
+      const padding = 20;
+      minX -= padding;
+      minY -= padding;
+      maxX += padding;
+      maxY += padding;
+      
+      const rangeX = maxX - minX || 1;
+      const rangeY = maxY - minY || 1;
+      
+      // Render spots
+      container.innerHTML = spots.map(spot => {
+        const cx = spot.cx || 0;
+        const cy = spot.cy || 0;
+        const w = spot.width || 80;
+        const h = spot.height || 60;
+        const status = spot.status || 'unknown';
+        const spotNum = spot.spot_number || '?';
+        
+        // Convert to percentage positions
+        const leftPct = ((cx - minX) / rangeX) * 100;
+        const topPct = ((cy - minY) / rangeY) * 100;
+        const widthPct = (w / rangeX) * 100;
+        const heightPct = (h / rangeY) * 100;
+        
+        const icon = {
+          'open': '✓',
+          'taken': '🚗',
+          'pending': '⏳',
+          'reserved': '🔒',
+          'unknown': '?'
+        }[status] || '?';
+        
+        return `
+          <div class="parking-spot ${status}" 
+               style="left:${leftPct}%;top:${topPct}%;width:${Math.max(widthPct, 8)}%;height:${Math.max(heightPct, 15)}%;transform:translate(-50%,-50%);"
+               onclick="spotClicked('${spotNum}', '${status}')"
+               title="${spotNum}: ${status}">
+            <div class="spot-status-icon">${icon}</div>
+            <div class="spot-label">${spotNum}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render spot lists (open vs taken)
+    function renderSpotLists(spots) {
+      const openList = document.getElementById('openSpotsList');
+      const takenList = document.getElementById('takenSpotsList');
+      
+      const openSpots = spots.filter(s => s.status === 'open');
+      const takenSpots = spots.filter(s => s.status === 'taken' || s.status === 'pending');
+      
+      if (openSpots.length === 0) {
+        openList.innerHTML = '<div style="color:var(--muted);font-size:13px;">No open spots</div>';
+      } else {
+        openList.innerHTML = openSpots.map(s => `
+          <div class="spot-list-item open">${s.spot_number || '?'}</div>
+        `).join('');
+      }
+      
+      if (takenSpots.length === 0) {
+        takenList.innerHTML = '<div style="color:var(--muted);font-size:13px;">No taken spots</div>';
+      } else {
+        takenList.innerHTML = takenSpots.map(s => `
+          <div class="spot-list-item ${s.status}">${s.spot_number || '?'}</div>
+        `).join('');
+      }
+    }
+
+    // Handle spot click
+    function spotClicked(spotNum, status) {
+      const statusText = {
+        'open': '✅ AVAILABLE\nYou can park here!',
+        'taken': '🚗 OCCUPIED\nA car is parked here',
+        'pending': '⏳ CHECKING\nCar may be leaving soon',
+        'reserved': '🔒 RESERVED\nThis spot is reserved',
+        'unknown': '❓ UNKNOWN\nStatus not detected'
+      };
+      
+      alert(`Spot ${spotNum}\n\n${statusText[status] || status}`);
+    }
+
+    // Show list view
+    function showListView() {
+      currentLotId = null;
+      document.getElementById('listView').classList.remove('hidden');
+      document.getElementById('detailView').classList.remove('active');
+    }
+
+    // Filter tabs
+    document.getElementById('tabs').addEventListener('click', (e) => {
+      if (e.target.classList.contains('tab')) {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        e.target.classList.add('active');
+        currentFilter = e.target.dataset.filter;
+        renderLots();
+      }
+    });
+
+    // Auto-refresh
+    function startRefresh() {
+      refreshInterval = setInterval(() => {
+        if (currentLotId) {
+          loadLotDetail(currentLotId);
+        } else {
+          loadLots();
+        }
+      }, 3000);
+    }
+
+    // Init
+    loadLots();
+    startRefresh();
+
+    // Cleanup on page hide
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearInterval(refreshInterval);
+      } else {
+        if (currentLotId) {
+          loadLotDetail(currentLotId);
+        } else {
+          loadLots();
+        }
+        startRefresh();
+      }
+    });
+  </script>
+</body>
+</html>

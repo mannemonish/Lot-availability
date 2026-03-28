@@ -1,0 +1,9 @@
+{
+    "name": "Sightline",
+    "short_name": "Sightline",
+    "start_url": "/login",
+    "display": "standalone",
+    "background_color": "#0f172a",
+    "theme_color": "#0f172a",
+    "description": "Vehicle permit and lot verification app"
+  }
